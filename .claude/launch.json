@@ -48,6 +48,13 @@
         "--strictPort"
       ],
       "port": 5181
+    },
+    {
+      "name": "razq-mobile-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "reseller/mobile", "run", "web", "--", "--port", "8091"],
+      "env": { "CI": "1", "TEMP": "D:\\tmp", "TMP": "D:\\tmp" },
+      "port": 8091
     }
   ]
 }
