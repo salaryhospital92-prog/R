@@ -1,0 +1,114 @@
+name: Razq iOS → TestFlight
+
+# مثل تطبيق المحطة: ماك GitHub المجاني (المستودع عام) يبني ويوقّع ويرفع، بلا ماك محلي.
+# التوقيع بمفتاح App Store Connect API: ‎-allowProvisioningUpdates‎ ينشئ الشهادة والملف على الخادم.
+# الأسرار: APPSTORE_KEY_ID، APPSTORE_ISSUER_ID، APPSTORE_PRIVATE_KEY_B64، APPLE_TEAM_ID
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: 'CFBundleVersion — أكبر من آخر رفع'
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    defaults:
+      run:
+        working-directory: reseller/mobile
+    env:
+      EXPO_PUBLIC_API_URL: https://slrhxeozdadonarkclba.supabase.co
+      EXPO_PUBLIC_ANON_KEY: sb_publishable__k-yGZwhM1LF4s4QxkXQ4A_I2GRd7uF   # مفتاح عام بطبيعته
+      EXPO_PUBLIC_ROOT_DOMAIN: razq.store
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          newest=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          sudo xcode-select -s "$newest/Contents/Developer"
+          xcodebuild -version
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: reseller/mobile/package-lock.json
+
+      - run: npm ci
+
+      - name: Generate native iOS project
+        run: npx expo prebuild --platform ios --clean
+
+      - name: Set build number
+        run: |
+          n="${{ github.event.inputs.build_number || github.run_number }}"
+          cd ios && xcrun agvtool new-version -all "$n"
+          echo "BUILD_NUMBER=$n" >> "$GITHUB_ENV"
+
+      - name: Install App Store Connect API key
+        env:
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          KEY_B64: ${{ secrets.APPSTORE_PRIVATE_KEY_B64 }}
+        run: |
+          [ -n "$KEY_ID" ] && [ -n "$KEY_B64" ] || { echo "::error::APPSTORE_KEY_ID / APPSTORE_PRIVATE_KEY_B64 are not set"; exit 1; }
+          mkdir -p ~/private_keys ~/.appstoreconnect/private_keys
+          echo "$KEY_B64" | base64 -d > ~/private_keys/AuthKey_$KEY_ID.p8
+          cp ~/private_keys/AuthKey_$KEY_ID.p8 ~/.appstoreconnect/private_keys/
+          head -1 ~/private_keys/AuthKey_$KEY_ID.p8 | grep -q "BEGIN PRIVATE KEY" || { echo "::error::the decoded key is not a PEM private key"; exit 1; }
+
+      - name: Archive
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+        run: |
+          ws=$(ls -d ios/*.xcworkspace | head -1); scheme=$(basename "$ws" .xcworkspace)
+          xcodebuild -workspace "$ws" -scheme "$scheme" -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Razq.xcarchive" \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/private_keys/AuthKey_$KEY_ID.p8 \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID" \
+            archive
+
+      - name: Export IPA
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Razq.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/private_keys/AuthKey_$KEY_ID.p8 \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
+          ipa=$(find "$RUNNER_TEMP/export" -name '*.ipa' | head -1)
+          [ -n "$ipa" ] || { echo "::error::no IPA produced"; exit 1; }
+          cp "$ipa" "$RUNNER_TEMP/razq.ipa"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: razq-ios-${{ env.BUILD_NUMBER }}
+          path: ${{ runner.temp }}/razq.ipa
+
+      - name: Upload to TestFlight
+        env:
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+        run: |
+          xcrun altool --validate-app -f "$RUNNER_TEMP/razq.ipa" -t ios --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID"
+          xcrun altool --upload-app -f "$RUNNER_TEMP/razq.ipa" -t ios --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID"
