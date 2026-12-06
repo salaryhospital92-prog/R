@@ -218,7 +218,7 @@ begin
   perform pg_temp.eq((select status from public.merchant_payouts where id = pay), 'paid', '25ح11 المدير يسجّل التحويل بزر');
   perform pg_temp.as_('anon');
   r := pg_temp.cb(901, 'rpok:' || gen_random_uuid());
-  perform pg_temp.want(r ? 'text' and r->>'text' <> '', '25ح12 زر تحويل المروّج له معالج');
+  perform pg_temp.want(r ? 'text' and r->>'text' not in ('', 'تم'), '25ح12 زر تحويل المروّج له معالج');
   perform pg_temp.out();
   perform set_config('request.headers', '', true);
 end $$;

@@ -14,7 +14,7 @@ export const MUTATIONS = [
   ['التاجر يستلم بنفسه', '026_razq_merchants', "if public.is_admin() or public.is_staff() or public.is_supervisor() then v_actor := 'web:' || auth.uid();", "if auth.uid() is not null then v_actor := 'web:' || auth.uid();", '25د6'],
   ['القاطع لا يخفي', '026_razq_merchants', "(p.store = 'razq' and s.m_on", "(p.store = 'razq' and true", '25ز3'],
   ['زر الاستلام لأي أحد', '026_razq_merchants', "elsif coalesce(auth.role(), '') = 'service_role' and exists (select 1 from public.telegram_agents where telegram_id = p_telegram_id and is_active) then", "elsif coalesce(auth.role(), '') = 'service_role' then", '25ح7'],
-  ['قبول التاجر لغير المدير', '026_razq_merchants', "(rsok|rsno|mcok|mcno|mpok|mpno|rpok|rpno)", "(rsok|rsno|mpok|mpno|rpok|rpno)", '25ح2'],
+  ['قبول التاجر لغير المدير', '026_razq_merchants', "(rsok|rsno|mcok|mcno|mpok|mpno|rpok|rpno)", "(rsok|rsno|mpok|mpno|rpok|rpno)", '25ح1'],
   ['أزرار التحويل بلا معالج', '026_razq_merchants', "        if v_kind = 'mpok' then perform public.merchant_payout_paid(v_id, 'تيليغرام', v_tg); v_text := '✅ سُجّل التحويل للتاجر'; end if;\n", "", '25ح11'],
   ['تحويل المروّج بلا معالج', '026_razq_merchants', "        if v_kind = 'rpok' then perform public.reseller_payout_paid(v_id, 'تيليغرام', v_tg); v_text := '✅ سُجّل التحويل للمروّج'; end if;\n", "", '25ح12'],
   ['مجلد صور التاجر', '026_razq_merchants', "with check (bucket_id = 'merchant-products' and (storage.foldername(name))[1] = auth.uid()::text\n", "with check (bucket_id = 'merchant-products'\n", '25ح2ب'],
