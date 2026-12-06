@@ -6,7 +6,8 @@ import { AccountForm, METHOD, mask } from './Earnings'
 import { Wordmark } from './Panel'
 import { errText, priceFor, q, rpc, sb, storeUrl } from './sb'
 import { C } from './theme'
-import { Btn, Card, Input, Notice, Skeleton, TextBtn, Txt, st } from './ui'
+import { DeleteAccount } from './More'
+import { Btn, Card, Input, Notice, Sheet, Skeleton, TextBtn, Txt, st } from './ui'
 
 const PRESETS = [10, 20, 30, 50]
 const STEPS = ['اسم المتجر', 'ربحك', 'منتجاتك', 'حساب أرباحك', 'الإرسال']
@@ -29,6 +30,7 @@ export default function Wizard({ me, reload }) {
   const [err, setErr] = useState(null)
   const [acct, setAcct] = useState(undefined)          // حساب الاستلام الحالي، null إن لم يُضف
   const [editAcct, setEditAcct] = useState(false)
+  const [del, setDel] = useState(false)
 
   useEffect(() => {
     if (!store) return
@@ -89,8 +91,12 @@ export default function Wizard({ me, reload }) {
         contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 24, paddingTop: insets.top + 16, paddingBottom: step === 3 ? 24 : insets.bottom + 32 }}>
         <View style={[st.row, { justifyContent: 'space-between' }]}>
           <Wordmark size={44} />
-          <TextBtn title="خروج" c={C.mute} s={13} onPress={() => sb.auth.signOut()} />
+          <View style={[st.row, { gap: 16 }]}>
+            <TextBtn title="حذف الحساب" c={C.mute} s={13} onPress={() => setDel(true)} />
+            <TextBtn title="خروج" c={C.mute} s={13} onPress={() => sb.auth.signOut()} />
+          </View>
         </View>
+        {del && <Sheet title="حذف الحساب" onClose={() => setDel(false)}><DeleteAccount /></Sheet>}
         <View style={{ marginTop: 24 }} accessibilityLabel={`الخطوة ${step} من ${STEPS.length}`}>
           <View style={[st.row, { gap: 6 }]}>{STEPS.map((s, i) => <View key={s} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i < step ? C.ink : C.line }} />)}</View>
           <Txt w={700} s={12} c={C.mute} style={{ marginTop: 12 }}>الخطوة {step} من {STEPS.length} · {STEPS[step - 1]}</Txt>

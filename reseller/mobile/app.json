@@ -10,7 +10,11 @@
     "backgroundColor": "#f8f6f1",
     "ios": {
       "bundleIdentifier": "store.razq.app",
-      "supportsTablet": false
+      "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDevelopmentRegion": "ar"
+      }
     },
     "android": {
       "package": "store.razq.app",
@@ -19,7 +23,8 @@
         "backgroundColor": "#f8f6f1"
       },
       "blockedPermissions": [
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ]
     },
     "web": {

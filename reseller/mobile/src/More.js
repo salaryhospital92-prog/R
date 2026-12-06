@@ -13,6 +13,7 @@ const SUPPORT = (process.env.EXPO_PUBLIC_SUPPORT_WHATSAPP || '').replace(/\D/g, 
 export default function More({ sub, ...ctx }) {
   if (sub === 'settings') return <Sub title="الإعدادات" go={ctx.go}><Settings {...ctx} /></Sub>
   if (sub === 'requests') return <Sub title="طلب توفير منتج" go={ctx.go}><Requests {...ctx} /></Sub>
+  if (sub === 'delete') return <Sub title="حذف الحساب" go={ctx.go}><DeleteAccount /></Sub>
   const item = (onPress, title, hint, i) => (
     <Pressable key={title} onPress={onPress} style={[st.row, { justifyContent: 'space-between', gap: 16, minHeight: 72, paddingVertical: 16 }, i > 0 && { borderTopWidth: 1, borderTopColor: C.line }]}>
       <View style={{ flex: 1 }}><Txt w={700} s={16}>{title}</Txt><Txt s={13} c={C.mute}>{hint}</Txt></View>
@@ -26,8 +27,35 @@ export default function More({ sub, ...ctx }) {
         [() => ctx.go('products', 'own'), 'منتجاتي الخاصة', 'أضف منتجات من عندك وحدّد أجرة توصيلها'],
         [() => ctx.go('more', 'requests'), 'طلب توفير منتج', 'تريد منتجاً غير موجود؟ اطلبه منّا'],
         ...(SUPPORT ? [[() => Linking.openURL(`https://wa.me/${SUPPORT}`), 'مساعدة', 'تواصل معنا عبر واتساب']] : []),
+        [() => Linking.openURL(PRIVACY_URL), 'سياسة الخصوصية', 'ما نجمعه من بياناتك ولماذا'],
+        [() => ctx.go('more', 'delete'), 'حذف الحساب', 'إيقاف متجرك وحذف بياناتك'],
       ].map(([f, t, h], i) => item(f, t, h, i))}
     </Card>
+  )
+}
+
+export const PRIVACY_URL = 'https://app.razq.store/privacy.html'
+
+/** حذف الحساب (شرط المتجرين): يوقف المتجر فوراً ويسجّل الطلب، والإدارة تصفّي الأرباح ثم تحذف البيانات */
+export function DeleteAccount() {
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState(null)
+  const go = () => ask('حذف حسابك نهائياً؟ يتوقف متجرك فوراً.', 'احذف حسابي', async () => {
+    setBusy(true); setErr(null)
+    try { await rpc('reseller_request_deletion'); await sb.auth.signOut() } catch (e) { setErr(errText(e)); setBusy(false) }
+  })
+  return (
+    <View style={{ gap: 20 }}>
+      <Txt lh={28} c={C.ink2}>عند حذف حسابك:</Txt>
+      <View style={{ gap: 8 }}>
+        <Txt lh={26} c={C.ink2}>• يتوقف متجرك فوراً ولا يظهر للزبائن.</Txt>
+        <Txt lh={26} c={C.ink2}>• نحوّل لك أي أرباح مستحقة إلى حسابك المسجَّل أولاً.</Txt>
+        <Txt lh={26} c={C.ink2}>• ثم نغلق حسابك فلا يمكن الدخول به، ونحذف شعارك وصور منتجاتك خلال 30 يوماً.</Txt>
+        <Txt lh={26} c={C.ink2}>• نحتفظ بسجلات الطلبات والأرباح والتحويلات (ومعها رقم هاتفك وحساب الاستلام) لأنها سجلات مالية.</Txt>
+      </View>
+      {err && <Notice tone="bad">{err}</Notice>}
+      <Btn variant="outline" color={C.bad} busy={busy} title="احذف حسابي" onPress={go} />
+    </View>
   )
 }
 

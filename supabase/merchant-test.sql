@@ -223,3 +223,30 @@ begin
   perform set_config('request.headers', '', true);
 end $$;
 
+
+-- =====================================================================
+-- حذف الحساب (025 + 027): المروّج والتاجر بنفس الدالة
+-- =====================================================================
+do $$
+declare u1 uuid; m1 uuid; s uuid;
+begin
+  perform pg_temp.mk_user('DEL'); s := pg_temp.mk_store('DEL', 'store-del'); perform pg_temp.activate('DEL');
+  select owner_id into u1 from public.reseller_stores where slug = 'store-del';
+  perform pg_temp.as_('anon');
+  perform pg_temp.fails('select public.reseller_request_deletion()', 'permission denied', '27أ1 الزائر لا يطلب حذفاً');
+  perform pg_temp.out();
+  perform pg_temp.as_('authenticated', u1);
+  perform pg_temp.eq(public.reseller_request_deletion()->>'status', 'requested', '27أ2 المروّج يطلب الحذف');
+  perform public.reseller_request_deletion();
+  perform pg_temp.out();
+  perform pg_temp.eq((select status from public.reseller_stores where slug = 'store-del'), 'suspended', '27أ3 متجره يتوقف فوراً');
+  perform pg_temp.eq((select count(*)::text from public.reseller_deletion_requests where user_id = u1), '1', '27أ4 طلب واحد مهما تكرّر');
+
+  select id, owner_id into m1, u1 from public.merchants where phone = '9647801110002';
+  perform pg_temp.as_('authenticated', u1);
+  perform public.reseller_request_deletion();
+  perform pg_temp.eq((select count(*)::text from public.reseller_deletion_requests), '1', '27أ7 كل حساب يرى طلبه فقط');
+  perform pg_temp.out();
+  perform pg_temp.eq((select status from public.merchants where id = m1), 'suspended', '27أ5 التاجر يتوقف فوراً');
+  perform pg_temp.want(exists (select 1 from public.reseller_deletion_requests where user_id = u1 and store_id is null), '27أ6 طلب التاجر مسجّل بلا متجر');
+end $$;

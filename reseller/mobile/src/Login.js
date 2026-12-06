@@ -1,7 +1,7 @@
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio'
 import { getRandomValues } from 'expo-crypto'
 import { useEffect, useRef, useState } from 'react'
-import { BackHandler, Image, Linking, Pressable, ScrollView, View } from 'react-native'
+import { BackHandler, Image, Linking, Platform, Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { num, phoneOf } from '../../src/lib/format'
 import { Wordmark } from './Panel'
@@ -203,6 +203,8 @@ function Halal() {
 // ---------------------------------------------------------------------
 // الدخول: رقم الهاتف وكلمة السر، أو تيليغرام
 // ---------------------------------------------------------------------
+// آيفون بلا تيليغرام: دخول بطرف ثالث يُلزم Apple بإضافة «الدخول بـ Apple» (الإرشاد 4.8)
+const TG = Platform.OS !== 'ios'
 function Auth({ entry, onBack }) {
   const insets = useSafeAreaInsets()
   const [how, setHow] = useState('phone')
@@ -215,9 +217,9 @@ function Auth({ entry, onBack }) {
         <TextBtn title="رجوع" c={C.mute} onPress={onBack} />
       </View>
       <Txt w={900} s={28} lh={40} style={{ marginTop: 28 }}>{entry === 'in' ? 'أهلاً بعودتك' : 'ابدأ متجرك الآن'}</Txt>
-      <Txt s={15} c={C.ink2} style={{ marginTop: 6 }}>{entry === 'in' ? 'ادخل برقم هاتفك أو بتيليغرام.' : 'دقيقتان، ومجاناً.'}</Txt>
-      <Segmented style={{ marginTop: 24 }} value={how} onChange={setHow} items={[['phone', 'رقم الهاتف'], ['telegram', 'تيليغرام']]} />
-      <View style={{ marginTop: 28 }}>{how === 'telegram' ? <TelegramLogin /> : <PhoneLogin initial={entry} />}</View>
+      <Txt s={15} c={C.ink2} style={{ marginTop: 6 }}>{entry === 'in' ? (TG ? 'ادخل برقم هاتفك أو بتيليغرام.' : 'ادخل برقم هاتفك وكلمة السر.') : 'دقيقتان، ومجاناً.'}</Txt>
+      {TG && <Segmented style={{ marginTop: 24 }} value={how} onChange={setHow} items={[['phone', 'رقم الهاتف'], ['telegram', 'تيليغرام']]} />}
+      <View style={{ marginTop: 28 }}>{TG && how === 'telegram' ? <TelegramLogin /> : <PhoneLogin initial={entry} />}</View>
       <View style={{ marginTop: 40, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 28 }}>
         <Txt w={900} s={22} lh={34}>صاحب محل في الرمادي؟</Txt>
         {merchant ? <View style={{ marginTop: 16 }}><MerchantLogin /></View> : <Btn variant="outline" title="أنا تاجر: اعرض بضاعتي على رزق" style={{ marginTop: 16 }} onPress={() => setMerchant(true)} />}
@@ -242,7 +244,7 @@ function PhoneLogin({ initial = 'new' }) {
     try {
       if (mode === 'new') {
         const r = await rpc('reseller_phone_register', { p_phone: phone, p_password: f.password, p_name: f.name.trim() })
-        if (r?.status === 'exists') { setMode('in'); return setErr('هذا الرقم مسجَّل. ادخل بكلمة السر، أو بتيليغرام إن كان مربوطاً.') }
+        if (r?.status === 'exists') { setMode('in'); return setErr(TG ? 'هذا الرقم مسجَّل. ادخل بكلمة السر، أو بتيليغرام إن كان مربوطاً.' : 'هذا الرقم مسجَّل. ادخل بكلمة السر.') }
       }
       const { error } = await sb.auth.signInWithPassword({ email: phoneEmail(phone), password: f.password })
       if (error) throw Object.assign(new Error(/invalid/i.test(error.message) ? 'رقم الهاتف أو كلمة السر غير صحيحة' : 'تعذّر الدخول، حاول مرة أخرى'), { code: 'P0001' })
@@ -265,7 +267,7 @@ function PhoneLogin({ initial = 'new' }) {
         <Txt c={C.ink2}>{mode === 'new' ? 'لديك حساب؟ ' : 'أول مرة هنا؟ '}</Txt>
         <TextBtn title={mode === 'new' ? 'ادخل' : 'أنشئ حساباً'} onPress={() => { setMode(mode === 'new' ? 'in' : 'new'); setErr(null) }} />
       </View>
-      {mode === 'in' && <Txt s={13} c={C.mute} center>نسيت كلمة السر؟ ادخل بتيليغرام إن كان مربوطاً، أو راسل الدعم.</Txt>}
+      {mode === 'in' && <Txt s={13} c={C.mute} center>{TG ? 'نسيت كلمة السر؟ ادخل بتيليغرام إن كان مربوطاً، أو راسل الدعم.' : 'نسيت كلمة السر؟ راسل الدعم.'}</Txt>}
     </View>
   )
 }
