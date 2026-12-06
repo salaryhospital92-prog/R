@@ -12,6 +12,7 @@ import Orders from './Orders'
 import Earnings from './Earnings'
 import More from './More'
 import InstallApp from './InstallApp'
+import { MerchantPanel } from './Merchant'
 
 // تنقّل بالهاش: لا يحتاج إعداد خادم
 const subs = new Set()
@@ -31,6 +32,7 @@ export const Wordmark = ({ size = 40, className = '' }) => (
 export default function Panel() {
   const [auth, setAuth] = useState('loading')          // loading | out | in
   const [me, setMe] = useState(undefined)              // undefined: لم يُحمَّل، null: ليس مروّجاً
+  const [merch, setMerch] = useState(null)              // حساب تاجر (إن لم يكن مروّجاً)
   const [err, setErr] = useState(null)
   const [toast, setToast] = useState(null)
   const hash = useHash()
@@ -42,7 +44,7 @@ export default function Panel() {
   }, [])
 
   const reload = useCallback(async () => {
-    try { setMe(await rpc('reseller_me')); setErr(null) } catch (e) {
+    try { const r = await rpc('reseller_me'); setMerch(r ? null : await rpc('merchant_me')); setMe(r); setErr(null) } catch (e) {
       if (e?.code === 'PGRST301' || e?.code === 'PGRST303') await sb.auth.signOut({ scope: 'local' })     // جلسة لم تعد صالحة
       else setErr(errText(e))
     }
@@ -58,6 +60,7 @@ export default function Panel() {
   if (auth === 'loading' || (auth === 'in' && me === undefined && !err)) return <div className="grid min-h-dvh place-items-center"><Wordmark size={72} className="animate-pulse" /></div>
   if (auth === 'out') return <><Login /><InstallApp className="bottom-4 safe-b" /></>
   if (err) return <StateScreen title="تعذّر التحميل" text={err} action={<Button variant="ink" onClick={reload}>إعادة المحاولة</Button>} />
+  if (!me && merch) return <><MerchantPanel m={merch} tab={hash.replace(/^#\/?/, '').split('/')[0]} reload={reload} flash={flash} />{toast && <div role="status" className="fixed inset-x-0 bottom-6 z-40 mx-auto max-w-md rounded-2xl bg-ink px-5 py-3.5 text-[15px] text-white">{toast.text}</div>}</>
   if (!me) return <StateScreen title="هذا الحساب ليس حساب متجر" text="ادخل برقم هاتفك أو بحساب تيليغرام الخاص بك." action={<Button variant="ink" onClick={() => sb.auth.signOut()}>خروج</Button>} />
   if (!store || store.status === 'draft') return <Wizard me={me} reload={reload} />
 

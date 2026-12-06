@@ -7,6 +7,7 @@ import { num, phoneOf } from '../../src/lib/format'
 import { Wordmark } from './Panel'
 import { errText, rpc, sb } from './sb'
 import { C } from './theme'
+import { MerchantLogin } from './Merchant'
 import { Btn, Card, Field, Input, Notice, Segmented, TextBtn, Txt, st } from './ui'
 
 const hex = (n) => [...getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('')
@@ -205,6 +206,7 @@ function Halal() {
 function Auth({ entry, onBack }) {
   const insets = useSafeAreaInsets()
   const [how, setHow] = useState('phone')
+  const [merchant, setMerchant] = useState(false)
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.paper }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
       contentContainerStyle={{ paddingHorizontal: 24, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 }}>
@@ -216,6 +218,10 @@ function Auth({ entry, onBack }) {
       <Txt s={15} c={C.ink2} style={{ marginTop: 6 }}>{entry === 'in' ? 'ادخل برقم هاتفك أو بتيليغرام.' : 'دقيقتان، ومجاناً.'}</Txt>
       <Segmented style={{ marginTop: 24 }} value={how} onChange={setHow} items={[['phone', 'رقم الهاتف'], ['telegram', 'تيليغرام']]} />
       <View style={{ marginTop: 28 }}>{how === 'telegram' ? <TelegramLogin /> : <PhoneLogin initial={entry} />}</View>
+      <View style={{ marginTop: 40, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 28 }}>
+        <Txt w={900} s={22} lh={34}>صاحب محل في الرمادي؟</Txt>
+        {merchant ? <View style={{ marginTop: 16 }}><MerchantLogin /></View> : <Btn variant="outline" title="أنا تاجر: اعرض بضاعتي على رزق" style={{ marginTop: 16 }} onPress={() => setMerchant(true)} />}
+      </View>
     </ScrollView>
   )
 }

@@ -6,6 +6,7 @@ import logo from '../assets/razq-logo.png'
 import Earnings from './Earnings'
 import HomeTab from './HomeTab'
 import Login from './Login'
+import { MerchantPanel } from './Merchant'
 import More from './More'
 import Orders from './Orders'
 import Products from './Products'
@@ -24,6 +25,7 @@ const TABS = [['home', 'الرئيسية', 'home'], ['products', 'المنتجا
 export default function Panel() {
   const [auth, setAuth] = useState('loading')          // loading | out | in
   const [me, setMe] = useState(undefined)              // undefined: لم يُحمَّل، null: ليس مروّجاً
+  const [merch, setMerch] = useState(null)              // حساب تاجر (إن لم يكن مروّجاً)
   const [err, setErr] = useState(null)
   const [toast, setToast] = useState(null)
   const [route, setRoute] = useState({ tab: 'home', sub: '' })
@@ -39,7 +41,7 @@ export default function Panel() {
   }, [])
 
   const reload = useCallback(async () => {
-    try { setMe(await rpc('reseller_me')); setErr(null) } catch (e) {
+    try { const r = await rpc('reseller_me'); setMerch(r ? null : await rpc('merchant_me')); setMe(r); setErr(null) } catch (e) {
       if (e?.code === 'PGRST301' || e?.code === 'PGRST303') await sb.auth.signOut({ scope: 'local' })     // جلسة لم تعد صالحة
       else setErr(errText(e))
     }
@@ -66,6 +68,7 @@ export default function Panel() {
   if (auth === 'loading' || (auth === 'in' && me === undefined && !err)) return <Splash />
   if (auth === 'out') return <Login />
   if (err) return <StateScreen title="تعذّر التحميل" text={err} action={<Btn variant="ink" title="إعادة المحاولة" onPress={reload} />} />
+  if (!me && merch) return <MerchantPanel m={merch} reload={reload} />
   if (!me) return <StateScreen title="هذا الحساب ليس حساب متجر" text="ادخل برقم هاتفك أو بحساب تيليغرام الخاص بك." action={<Btn variant="ink" title="خروج" onPress={() => sb.auth.signOut()} />} />
   if (!store || store.status === 'draft') return <Wizard me={me} reload={reload} />
 
