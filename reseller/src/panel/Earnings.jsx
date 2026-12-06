@@ -85,7 +85,7 @@ function AccountSheet({ cur, holder, onClose, onSaved }) {
 }
 
 /** حساب الاستلام: زين كاش (رقم الهاتف) أو كي كارد (رقم الحساب فقط). يُستعمل في المعالج وفي «أرباحي». */
-export function AccountForm({ cur, holder, onSaved, label = 'حفظ' }) {
+export function AccountForm({ cur, holder, onSaved, label = 'حفظ', fn = 'reseller_save_payout_account' }) {
   const [method, setMethod] = useState(cur?.method ?? 'zaincash')
   const [no, setNo] = useState('')
   const [name, setName] = useState(cur?.holder_name ?? holder ?? '')
@@ -95,7 +95,7 @@ export function AccountForm({ cur, holder, onSaved, label = 'حفظ' }) {
   const bad = method === 'zaincash' ? !/^07\d{9}$/.test(n) : !/^\d{6,15}$/.test(n)
   const save = async (e) => {
     e.preventDefault(); setBusy(true); setErr(null)
-    try { await rpc('reseller_save_payout_account', { p_method: method, p_account_no: n, p_holder: name.trim() }); onSaved(method) } catch (x) { setErr(errText(x)) } finally { setBusy(false) }
+    try { await rpc(fn, { p_method: method, p_account_no: n, p_holder: name.trim() }); onSaved(method) } catch (x) { setErr(errText(x)) } finally { setBusy(false) }
   }
   return (
     <form onSubmit={save} className="space-y-5">

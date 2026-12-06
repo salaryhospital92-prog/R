@@ -2,6 +2,25 @@
 const S = '017_reseller_schema', O = '018_reseller_orders', M = '019_reseller_money', R = '020_reseller_reports', L = '021_reseller_login'
 
 export const MUTATIONS = [
+  // --- تجّار الرمادي (026) ---
+  ['تسجيل خارج مناطق زاد', '026_razq_merchants', "where id = p_zone_id and is_active and zad_zone_id is not null) then", "where id = p_zone_id) then", '25أ3'],
+  ['بريد التاجر بلا بادئة', '026_razq_merchants', "v_email := 'mc' || v_phone || '@phone.invalid';", "v_email := 'ph' || v_phone || '@phone.invalid';", '25أ5'],
+  ['سعر تحت الحد', '026_razq_merchants', "if v_price is null or v_price not between v_min and 100000000 then", "if v_price is null or v_price not between 1 and 100000000 then", '25ب1'],
+  ['تعديل منتج تاجر آخر', '026_razq_merchants', "where product_id = v_id and merchant_id = m.id for update;", "where product_id = v_id for update;", '25ب8'],
+  ['يظهر قبل المراجعة', '026_razq_merchants', "update public.products p set is_active = (mp.status = 'approved' and mp.is_available and m.status = 'active'), updated_at = now()", "update public.products p set is_active = (mp.is_available and m.status = 'active'), updated_at = now()", '25ز2'],
+  ['المنى تعرض بضاعة التجار', '026_razq_merchants', "d := replace(d, 'p.is_active = true', 'p.is_active = true AND p.store <> ''razq''');", "null;", '25ج2'],
+  ['التعديل لا يعيد مراجعة التاجر', '026_razq_merchants', "status = case when v_changed then 'pending' else status end", "status = status", '25ز2'],
+  ['تأكيد قبل الاستلام', '026_razq_merchants', "   where s.order_id = new.id and s.handed_at is null limit 1;", "   where false limit 1;", '25د5'],
+  ['التاجر يستلم بنفسه', '026_razq_merchants', "if public.is_admin() or public.is_staff() or public.is_supervisor() then v_actor := 'web:' || auth.uid();", "if auth.uid() is not null then v_actor := 'web:' || auth.uid();", '25د6'],
+  ['القاطع لا يخفي', '026_razq_merchants', "(p.store = 'razq' and s.m_on", "(p.store = 'razq' and true", '25ز3'],
+  ['زر الاستلام لأي أحد', '026_razq_merchants', "elsif coalesce(auth.role(), '') = 'service_role' and exists (select 1 from public.telegram_agents where telegram_id = p_telegram_id and is_active) then", "elsif coalesce(auth.role(), '') = 'service_role' then", '25ح7'],
+  ['قبول التاجر لغير المدير', '026_razq_merchants', "(rsok|rsno|mcok|mcno|mpok|mpno|rpok|rpno)", "(rsok|rsno|mpok|mpno|rpok|rpno)", '25ح2'],
+  ['أزرار التحويل بلا معالج', '026_razq_merchants', "        if v_kind = 'mpok' then perform public.merchant_payout_paid(v_id, 'تيليغرام', v_tg); v_text := '✅ سُجّل التحويل للتاجر'; end if;\n", "", '25ح11'],
+  ['تحويل المروّج بلا معالج', '026_razq_merchants', "        if v_kind = 'rpok' then perform public.reseller_payout_paid(v_id, 'تيليغرام', v_tg); v_text := '✅ سُجّل التحويل للمروّج'; end if;\n", "", '25ح12'],
+  ['مجلد صور التاجر', '026_razq_merchants', "with check (bucket_id = 'merchant-products' and (storage.foldername(name))[1] = auth.uid()::text\n", "with check (bucket_id = 'merchant-products'\n", '25ح2ب'],
+  ['المروّج يرفع صور تجار', '026_razq_merchants', "              and (select public.merchant_mine()) is not null and (select public.merchant_image_count()) < 300);", "              and (select public.merchant_image_count()) < 300);", '25ح2ج'],
+  ['التقارير تشمل حصة التجار', '026_razq_merchants', "'subtotal',     coalesce(ro.base_subtotal, o.subtotal) - mn.v,", "'subtotal',     coalesce(ro.base_subtotal, o.subtotal),", '25د11'],
+
   // --- المخطط والصلاحيات ---
   ['المنح الافتراضية تبقى على الجداول', S, "execute format('revoke all on public.%I from public, anon, authenticated', t);", 'null;', '11ج'],
   ['سياسة المتاجر مفتوحة', S, 'using (owner_id = auth.uid() or public.is_supervisor());', 'using (true);', '11ك'],
@@ -42,11 +61,11 @@ export const MUTATIONS = [
   ['سعر أقل من الأساس', O, 'then greatest(p_base, least(', 'then greatest(0, least(', '7هـ'],
   ['السقف', O, 'case when p_cap is not null then floor(p_base * (100 + p_cap) / 100)::bigint end)) end', 'null)) end', '7و'],
   ['التقريب لأعلى', O, '(ceil((case', '(floor((case', '7ب'],
-  ['بند تحت أساسه', O, 'case when total > 0 then greatest(total, unit_price * (p_qty / step)) end', 'unit_price * (p_qty / step)', '8و3'],
-  ['المخفي عن المروّجين', O, " and not p.reseller_hidden", '', '8أ'],
-  ['منتجات المنى', O, "and p.is_active and p.store = 'rifai'", 'and p.is_active', '8أ'],
-  ['المنتج الموقوف', O, "and p.is_active and p.store = 'rifai'", "and p.store = 'rifai'", '8أ'],
-  ['أساس 0', O, 'from x where unit_price is not null', 'from x', '8أ'],
+  ['بند تحت أساسه', '026_razq_merchants', 'case when total > 0 then greatest(total, unit_price * (p_qty / step)) end', 'unit_price * (p_qty / step)', '8و3'],
+  ['المخفي عن المروّجين', '026_razq_merchants', " and not p.reseller_hidden", '', '8أ'],
+  ['منتجات المنى', '026_razq_merchants', "and (p.store = 'rifai' or (p.store = 'razq'", "and (true or (p.store = 'razq'", '8أ'],
+  ['المنتج الموقوف', '026_razq_merchants', "join public.products p on p.category_id = c.id and p.is_active and not p.reseller_hidden", "join public.products p on p.category_id = c.id and not p.reseller_hidden", '8أ'],
+  ['أساس 0', '026_razq_merchants', 'from x where unit_price is not null', 'from x', '8أ'],
   ['ما أخفاه المروّج (طلب)', O, 'reseller_lines(v_store.id, r.id, r.qty) where is_visible;', 'reseller_lines(v_store.id, r.id, r.qty);', '8ل'],
   ['ما أخفاه المروّج (عرض)', O, "s.status = 'active' and l.is_visible", "s.status = 'active'", '8و'],
   ['متجر غير فعّال (واجهة)', O, "from public.reseller_stores where slug = lower(p_slug) and status = 'active'\n$$;\n\ncreate or replace function public.reseller_store_products", 'from public.reseller_stores where slug = lower(p_slug)\n$$;\n\ncreate or replace function public.reseller_store_products', '11أأ'],
@@ -106,15 +125,16 @@ export const MUTATIONS = [
   ['جدول الأسرار بمنح', '022_reseller_secrets', "revoke all on public.reseller_secrets from public, anon, authenticated, service_role;", "revoke all on public.reseller_secrets from public, anon;", '11د'],
 
   // --- الدخول داخل القاعدة (023) ---
-  ['ويبهوك بلا سر', '024_razq_products_and_phone', "if v_secret is null or v_given is distinct from v_secret then return '{}'::jsonb; end if;", "if v_secret is null then return '{}'::jsonb; end if;", '16د'],
-  ['المجموعات تُقبل', '024_razq_products_and_phone', "or v_chat->>'type' is distinct from 'private' then", "then", '16ز'],
+  ['ويبهوك بلا سر', '026_razq_merchants', "if v_secret is null or v_given is distinct from v_secret then return '{}'::jsonb; end if;", "if v_secret is null then return '{}'::jsonb; end if;", '16د'],
+  ['المجموعات تُقبل', '026_razq_merchants', "or v_chat->>'type' is distinct from 'private' then", "then", '16ز'],
   ['تبنّي حساب بلا علامة', '023_reseller_db_login', "where id = v_user and raw_app_meta_data->>'reseller_tg' = v_tg::text", "where id = v_user", '16ش'],
   ['الختم يمسّ الجميع', '023_reseller_db_login', "where id = auth.uid() and raw_app_meta_data ? 'reseller_tg'", "where id = auth.uid()", '16ث'],
   ['تسجيل الويبهوك لـanon', '023_reseller_db_login', "grant execute on function public.reseller_login_seal() to authenticated;", "grant execute on function public.reseller_login_seal() to authenticated;\ngrant execute on function public.reseller_bot_register(text) to anon;", '11هـ'],
 
   // --- رزق (024) ---
   ['الخاص بانتظار يظهر', '024_razq_products_and_phone', "where o.store_id = s.id and o.status = 'approved' and o.is_available", "where o.store_id = s.id and o.is_available", '17ج5'],
-  ['صلاحية الخدمة تبقى بعد الزر', '024_razq_products_and_phone', "      perform set_config('request.jwt.claims', '', true);\n      perform set_config('request.jwt.claim.role', '', true);\n", "", '17د6'],
+  ['صلاحية الخدمة تبقى بعد الزر', '026_razq_merchants', "رُفض طلب الاستلام'; end if;\n      exception when others then v_text := sqlerrm;\n      end;\n      perform set_config('request.jwt.claims', '', true);\n      perform set_config('request.jwt.claim.role', '', true);\n", "رُفض طلب الاستلام'; end if;\n      exception when others then v_text := sqlerrm;\n      end;\n", '17د6'],
+  ['صلاحية الخدمة تبقى بعد زر الاستلام', '026_razq_merchants', "يمكن تأكيد الطلب الآن' end;\n      exception when others then v_text := sqlerrm;\n      end;\n      perform set_config('request.jwt.claims', '', true);\n      perform set_config('request.jwt.claim.role', '', true);\n", "يمكن تأكيد الطلب الآن' end;\n      exception when others then v_text := sqlerrm;\n      end;\n", '25ح8'],
   ['المجموع الخاص المتوقع', '024_razq_products_and_phone', "if p_expected_own_total is not null and p_expected_own_total <> v_sub + v_store.own_delivery_fee then", "if false then", '17و7'],
   ['منتج خاص من متجر آخر', '024_razq_products_and_phone', "where id = it.id and store_id = v_store.id and status = 'approved' and is_available for share;", "where id = it.id and status = 'approved' and is_available for share;", '17و10'],
   ['التعديل لا يعيد المراجعة', '024_razq_products_and_phone', "status = case when v_changed then 'pending' else status end", "status = status", '17هـ4'],
@@ -127,7 +147,7 @@ export const MUTATIONS = [
   ['رفع بلا متجر', '024_razq_products_and_phone', "              and (select public.reseller_my_store()) is not null\n", "", '17ح6'],
   ['صورة لم تُرفع تُحفظ', '024_razq_products_and_phone', "    if v_oid is null then raise exception 'ارفع الصورة أولاً'; end if;", "", '17ج0'],
   ['بلا حد لكل عنوان', '024_razq_products_and_phone', "where ip = v_ip and at > now() - interval '1 hour') >= 10 then", "where ip = v_ip and at > now() - interval '1 hour') >= 100000 then", '17أ13'],
-  ['الاختيار يُظهر غير المختار', '024_razq_products_and_phone', "select s, p.id, p.id = any (p_ids)", "select s, p.id, true", '17ب2'],
+  ['الاختيار يُظهر غير المختار', '026_razq_merchants', "select s, p.id, p.id = any (p_ids)", "select s, p.id, true", '17ب2'],
   ['إرسال بلا حساب استلام', '024_razq_products_and_phone', "if not exists (select 1 from public.reseller_payout_accounts where store_id = s.id and is_current) then", "if false then", '14أي1'],
   ['الواجهة تعرض المخفي', '024_razq_products_and_phone', "where p.is_active and p.store = 'rifai' and not p.reseller_hidden and coalesce(p.image_url, '') <> ''", "where p.is_active and p.store = 'rifai' and coalesce(p.image_url, '') <> ''", '17ط2'],
   ['الواجهة تعرض منتجات المنى', '024_razq_products_and_phone', "where p.is_active and p.store = 'rifai' and not p.reseller_hidden", "where p.is_active and not p.reseller_hidden", '17ط2'],
@@ -173,10 +193,10 @@ export const MUTATIONS = [
   ['دوال المال متاحة لـanon', M, '  from public, anon, authenticated;\ngrant execute on function public.reseller_balance()', '  from authenticated;\ngrant execute on function public.reseller_balance()', '11هـ'],
 
   // --- التقارير ---
-  ['التقارير بسعر المروّج', R, "'subtotal',     coalesce(ro.base_subtotal, o.subtotal),", "'subtotal',     o.subtotal,", '1م'],
-  ['المجموع بسعر المروّج', R, "'total_amount', o.total_amount - coalesce(ro.profit, 0),", "'total_amount', o.total_amount,", '1ن'],
-  ['الأكثر مبيعاً بسعر المروّج', R, "jsonb_build_object('line_total', i.base_total)", "'{}'::jsonb", '1ع'],
-  ['rifai_orders_net يتجاوز RLS', R, 'language sql stable set search_path = public as $$\n  select * from public.orders', 'language sql stable security definer set search_path = public as $$\n  select * from public.orders', '11م'],
+  ['التقارير بسعر المروّج', '026_razq_merchants', "'subtotal',     coalesce(ro.base_subtotal, o.subtotal) - mn.v,", "'subtotal',     o.subtotal - mn.v,", '1م'],
+  ['المجموع بسعر المروّج', '026_razq_merchants', "'total_amount', o.total_amount - coalesce(ro.profit, 0) - mn.v,", "'total_amount', o.total_amount - mn.v,", '1ن'],
+  ['الأكثر مبيعاً بسعر المروّج', '026_razq_merchants', "jsonb_build_object('line_total', i.base_total)", "'{}'::jsonb", '1ع'],
+  ['rifai_orders_net يتجاوز RLS', '026_razq_merchants', 'language sql stable set search_path = public as $$\n  select * from public.orders', 'language sql stable security definer set search_path = public as $$\n  select * from public.orders', '11م'],
   ['التقرير اليومي لم يُعدَّل', R, ", 'public.send_daily_sales_report()']", ']', '13أ'],
   ['عنوان إشعار الطلب', R, "when new.source = 'reseller' then", "when false then", '9و2'],
 ]

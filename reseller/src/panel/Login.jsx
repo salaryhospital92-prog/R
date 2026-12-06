@@ -3,6 +3,7 @@ import { errText } from '../lib/config'
 import { phoneOf } from '../lib/format'
 import { Button, Field, Notice, field } from '../ui'
 import Landing from './Landing'
+import { MerchantLogin } from './Merchant'
 import { rpc, sb } from './sb'
 
 // المحاولة الجارية تُحفظ في الجلسة: فتح تيليغرام قد يعيد تحميل الصفحة، فتستأنفها بدل أن تبدأ جديدة ويضيع تأكيدك
@@ -15,6 +16,7 @@ const phoneEmail = (local) => `ph964${local.slice(1)}@phone.invalid`
 
 export default function Login() {
   const [entry, setEntry] = useState(() => (saved() ? 'telegram' : null))   // null | new | in | telegram
+  const [merchant, setMerchant] = useState(false)
   // إلى نموذج الدخول فوراً (الصفحة طويلة)، ويبقى عليه إن طالت الصفحة بعد وصول الصور والمناطق، حتى يلمس المستخدم الشاشة
   const toStart = () => {
     const go = () => document.getElementById('start')?.scrollIntoView({ block: 'start' })
@@ -43,6 +45,11 @@ export default function Login() {
             })}
           </div>
           <div className="mt-7">{entry === 'telegram' ? <TelegramLogin /> : <PhoneLogin key={entry ?? 'new'} initial={entry === 'in' ? 'in' : 'new'} />}</div>
+        </section>
+        <section aria-labelledby="merchant-h" className="mt-16 border-t hairline pt-10">
+          <h2 id="merchant-h" className="text-[22px] font-black leading-9">صاحب محل في الرمادي؟</h2>
+          {merchant ? <div className="mt-5"><MerchantLogin /></div>
+            : <Button variant="outline" className="mt-5" onClick={() => setMerchant(true)}>أنا تاجر: اعرض بضاعتي على رزق</Button>}
         </section>
       </div>
       <footer className="border-t hairline py-8 text-center text-[13px] text-mute"><span className="font-extrabold text-brand">رزق</span> · razq.store</footer>

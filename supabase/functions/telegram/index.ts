@@ -1185,7 +1185,7 @@ async function report(chat: number, key: string, arg: string | undefined, agent:
 
     case 'stock': {
       const { data } = await db.from('products')
-        .select('name, quantity_single').eq('is_active', true)
+        .select('name, quantity_single').eq('is_active', true).neq('store', 'razq')
         .order('quantity_single', { ascending: false }).limit(40)
       const total = (data ?? []).reduce((s, p: any) => s + p.quantity_single, 0)
       return screen(chat,
@@ -1325,12 +1325,12 @@ async function findProduct(term: string) {
   const q = term.trim()
   if (!q) return null
   const cols = 'id, code, barcode, name, quantity_single, sold_by, price_unit, pack_qty, is_featured'
-  const { data: byCode } = await db.from('products').select(cols).eq('barcode', q).maybeSingle()
+  const { data: byCode } = await db.from('products').select(cols).neq('store', 'razq').eq('barcode', q).maybeSingle()
   if (byCode) return byCode
   // رمز صفحة المنتج القصير يصلح للبحث أيضاً
-  const { data: byShort } = await db.from('products').select(cols).eq('code', q.toUpperCase()).maybeSingle()
+  const { data: byShort } = await db.from('products').select(cols).neq('store', 'razq').eq('code', q.toUpperCase()).maybeSingle()
   if (byShort) return byShort
-  const { data } = await db.from('products').select(cols).ilike('name', `%${q}%`).limit(1)
+  const { data } = await db.from('products').select(cols).neq('store', 'razq').ilike('name', `%${q}%`).limit(1)
   return data?.[0] ?? null
 }
 
