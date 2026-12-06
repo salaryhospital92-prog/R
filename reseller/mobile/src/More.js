@@ -4,11 +4,11 @@ import { latin } from '../../src/lib/format'
 import { pickSquare } from './image'
 import { ask } from './Orders'
 import { errText, logoUrl, q, rpc, sb } from './sb'
+import { PRIVACY_URL, SUPPORT } from './Shell'
 import { C } from './theme'
 import { Badge, Btn, Card, Field, Input, Notice, Skeleton, TextBtn, Txt, initial, st } from './ui'
 
 const RSTATUS = { new: ['جديد', 'brand'], reviewing: ['قيد الدراسة', 'warn'], available: ['توفّر', 'ok'], rejected: ['لا يتوفر', 'mute'] }
-const SUPPORT = (process.env.EXPO_PUBLIC_SUPPORT_WHATSAPP || '').replace(/\D/g, '')
 
 export default function More({ sub, ...ctx }) {
   if (sub === 'settings') return <Sub title="الإعدادات" go={ctx.go}><Settings {...ctx} /></Sub>
@@ -34,7 +34,6 @@ export default function More({ sub, ...ctx }) {
   )
 }
 
-export const PRIVACY_URL = 'https://app.razq.store/privacy.html'
 
 /** حذف الحساب (شرط المتجرين): يوقف المتجر فوراً ويسجّل الطلب، والإدارة تصفّي الأرباح ثم تحذف البيانات */
 export function DeleteAccount() {

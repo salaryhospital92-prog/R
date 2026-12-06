@@ -17,7 +17,7 @@ const { seedSql, writeAssets } = await import('./seed.mjs')
 
 const API = 'reseller-dev-api', AUTH = 'reseller-dev-auth', NET = 'reseller-dev-net', PORT = 3101, AUTH_PORT = 3102
 const docker = (...a) => spawnSync('docker', a, { encoding: 'utf8' })
-const DRAFTS = ['015_close_public_signup', '016_rifai_line', '017_reseller_schema', '018_reseller_orders', '019_reseller_money', '020_reseller_reports', '021_reseller_login', '022_reseller_secrets', '023_reseller_db_login', '024_razq_products_and_phone', '026_razq_merchants']
+const DRAFTS = ['015_close_public_signup', '016_rifai_line', '017_reseller_schema', '018_reseller_orders', '019_reseller_money', '020_reseller_reports', '021_reseller_login', '022_reseller_secrets', '023_reseller_db_login', '024_razq_products_and_phone', '025_reseller_account_deletion', '026_razq_merchants', '027_merchant_account_deletion']
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
 
 const down = () => { docker('rm', '-f', API); docker('rm', '-f', AUTH); docker('rm', '-f', 'reseller-dev-db'); docker('network', 'rm', NET) }

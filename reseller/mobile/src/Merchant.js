@@ -1,14 +1,15 @@
 import { randomUUID } from 'expo-crypto'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Image, Pressable, RefreshControl, ScrollView, Switch, View } from 'react-native'
+import { Image, Pressable, Switch, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { iqd, latin, phoneOf } from '../../src/lib/format'
 import { AccountForm, METHOD } from './Earnings'
 import { pickSquare } from './image'
 import { DeleteAccount } from './More'
+import Shell from './Shell'
 import { errText, rpc, sb } from './sb'
 import { C } from './theme'
-import { Badge, Btn, Card, Chip, Field, Input, Notice, Segmented, Sheet, Skeletons, StateScreen, TextBtn, Txt, st } from './ui'
+import { Badge, Btn, Card, Chip, Field, Input, Notice, Sheet, Skeletons, StateScreen, TextBtn, Txt, st } from './ui'
 
 // تجّار الرمادي (نفس منطق Merchant.jsx على الويب): بضاعة التاجر يبيعها المروّجون، يسلّمها لمحل الرفاعي، وعمولة ثابتة لكل طلب.
 const mcEmail = (local) => `mc964${local.slice(1)}@phone.invalid`
@@ -18,8 +19,8 @@ const day = (t) => { const d = new Date(t); return `${d.getFullYear()}/${d.getMo
 const Sep = () => <View style={{ height: 1, backgroundColor: C.line }} />
 
 /** دخول التاجر أو طلب انضمامه */
-export function MerchantLogin() {
-  const [mode, setMode] = useState('new')
+export function MerchantLogin({ initial = 'new' }) {
+  const [mode, setMode] = useState(initial)
   const [f, setF] = useState({ phone: '', password: '', name: '', shop: '', zone: null, address: '' })
   const [zones, setZones] = useState([])
   const [err, setErr] = useState(null)
@@ -74,7 +75,6 @@ export function MerchantPanel({ m, reload }) {
   const insets = useSafeAreaInsets()
   const [tab, setTab] = useState('goods')
   const [rk, setRk] = useState(0)
-  const [pulling, setPulling] = useState(false)
   const [toast, setToast] = useState(null)
   const timer = useRef(0)
   const flash = useCallback((text) => { setToast(text); clearTimeout(timer.current); timer.current = setTimeout(() => setToast(null), 5000) }, [])
@@ -85,31 +85,24 @@ export function MerchantPanel({ m, reload }) {
   if (m.status === 'rejected') return <StateScreen title="لم يُقبل طلبك" text={m.reason || 'تواصل مع الإدارة للتفاصيل.'} action={out} />
   const Screen = { goods: Goods, sales: Sales, money: Money }[tab]
   return (
-    <View style={{ flex: 1, backgroundColor: C.paper }}>
-      <View style={[st.row, { gap: 12, paddingHorizontal: 20, paddingBottom: 12, paddingTop: insets.top + 16 }]}>
-        <View style={{ flex: 1 }}>
-          <Txt w={800} s={17} lh={24} numberOfLines={1}>{m.shop_name}</Txt>
-          <Txt s={12} c={C.mute} lh={18}>لوحة التاجر على <Txt w={800} s={12} c={C.brand}>رزق</Txt> · {m.zone}</Txt>
-        </View>
-        <TextBtn title="حذف الحساب" c={C.mute} s={13} onPress={() => setDel(true)} />
-        <TextBtn title="خروج" c={C.mute} s={13} onPress={() => sb.auth.signOut()} style={{ paddingHorizontal: 8 }} />
-      </View>
-      {delSheet}
-      <Segmented style={{ marginHorizontal: 20 }} value={tab} onChange={setTab} items={[['goods', 'بضاعتي'], ['sales', 'المبيعات'], ['money', 'أرباحي']]} />
-      <ScrollView key={tab} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingBottom: 60 + insets.bottom, gap: 16 }}
-        refreshControl={<RefreshControl refreshing={pulling} tintColor={C.brand} colors={[C.brand]} onRefresh={async () => { setPulling(true); setRk((k) => k + 1); await reload(); setPulling(false) }} />}>
-        {m.status === 'suspended' && <Notice tone="bad" title="حسابك موقوف">بضاعتك مخفية وأرباحك محفوظة. تواصل مع الإدارة.</Notice>}
-        {!m.enabled && <Notice>عرض بضاعة التجار متوقف مؤقتاً من الإدارة.</Notice>}
-        <Screen key={rk} m={m} reload={reload} flash={flash} />
-      </ScrollView>
-      {toast && (
-        <View pointerEvents="none" style={{ position: 'absolute', start: 16, end: 16, bottom: 24 + insets.bottom, borderRadius: 16, backgroundColor: C.ink, paddingHorizontal: 20, paddingVertical: 12 }}>
-          <Txt c="#fff">{toast}</Txt>
-        </View>
-      )}
-    </View>
+    <Shell title={m.shop_name} subtitle={`لوحة التاجر على رزق · ${m.zone}`} tabs={MTABS} tab={tab} onTab={setTab} scrollKey={tab}
+      onRefresh={async () => { setRk((k) => k + 1); await reload() }} onDelete={() => setDel(true)}
+      menu={MTABS.map(([id, label, icon]) => [icon, label, () => setTab(id)])}
+      overlay={<>
+        {delSheet}
+        {toast && (
+          <View pointerEvents="none" style={{ position: 'absolute', start: 16, end: 16, bottom: 84 + insets.bottom, borderRadius: 16, backgroundColor: C.ink, paddingHorizontal: 20, paddingVertical: 12 }}>
+            <Txt c="#fff">{toast}</Txt>
+          </View>
+        )}
+      </>}>
+      {m.status === 'suspended' && <Notice tone="bad" title="حسابك موقوف">بضاعتك مخفية وأرباحك محفوظة. تواصل مع الإدارة.</Notice>}
+      {!m.enabled && <Notice>عرض بضاعة التجار متوقف مؤقتاً من الإدارة.</Notice>}
+      <Screen key={rk} m={m} reload={reload} flash={flash} />
+    </Shell>
   )
 }
+const MTABS = [['goods', 'بضاعتي', 'package'], ['sales', 'المبيعات', 'shopping-bag'], ['money', 'أرباحي', 'credit-card']]
 
 const PST = { pending: ['بانتظار المراجعة', 'warn'], approved: ['مقبول', 'ok'], rejected: ['مرفوض', 'bad'] }
 

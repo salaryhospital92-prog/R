@@ -1,6 +1,5 @@
-import Feather from '@expo/vector-icons/Feather'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Animated, BackHandler, Image, Platform, Pressable, RefreshControl, ScrollView, View } from 'react-native'
+import { Animated, BackHandler, Image, Platform, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import logo from '../assets/razq-logo.png'
 import Earnings from './Earnings'
@@ -10,6 +9,7 @@ import { MerchantPanel } from './Merchant'
 import More from './More'
 import Orders from './Orders'
 import Products from './Products'
+import Shell from './Shell'
 import Wizard from './Wizard'
 import { errText, logoUrl, rpc, sb } from './sb'
 import { C } from './theme'
@@ -30,7 +30,6 @@ export default function Panel() {
   const [toast, setToast] = useState(null)
   const [route, setRoute] = useState({ tab: 'home', sub: '' })
   const [rk, setRk] = useState(0)                      // يزيد مع السحب للتحديث فيعيد تحميل الشاشة
-  const [pulling, setPulling] = useState(false)
   const timer = useRef(0)
   const insets = useSafeAreaInsets()
 
@@ -75,45 +74,27 @@ export default function Panel() {
   const ctx = { me, store, reload, flash, go, sub: route.sub }
   const Screen = { products: Products, orders: Orders, money: Earnings, more: More }[route.tab] ?? HomeTab
   return (
-    <View style={{ flex: 1, backgroundColor: C.paper }}>
-      <View style={[st.row, { gap: 12, paddingHorizontal: 20, paddingBottom: 12, paddingTop: insets.top + 16 }]}>
+    <Shell title={store.name} subtitle="لوحة متجرك على رزق" tabs={TABS} tab={route.tab} onTab={go} scrollKey={route.tab + route.sub}
+      onRefresh={async () => { setRk((k) => k + 1); await reload() }} onDelete={() => go('more', 'delete')}
+      avatar={
         <View style={{ width: 44, height: 44, borderRadius: 16, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: store.theme_color }}>
           {store.logo_path ? <Image source={{ uri: logoUrl(store.logo_path) }} style={{ width: 44, height: 44 }} /> : <Txt w={900} s={19} c="#fff">{initial(store.name)}</Txt>}
         </View>
-        <View style={{ flex: 1 }}>
-          <Txt w={800} s={17} lh={24} numberOfLines={1}>{store.name}</Txt>
-          <Txt s={12} c={C.mute} lh={18}>لوحة متجرك على <Txt w={800} s={12} c={C.brand}>رزق</Txt></Txt>
+      }
+      menu={[
+        ...TABS.slice(0, 4).map(([id, label, icon]) => [icon, label, () => go(id)]),
+        ['settings', 'الإعدادات', () => go('more', 'settings')],
+        ['package', 'منتجاتي الخاصة', () => go('products', 'own')],
+        ['plus-circle', 'طلب توفير منتج', () => go('more', 'requests')],
+      ]}
+      overlay={toast && <Toast toast={toast} bottom={84 + insets.bottom} onDone={() => setToast(null)} />}>
+      {store.status === 'suspended' && (
+        <View style={{ borderRadius: 16, borderStartWidth: 4, borderStartColor: C.bad, backgroundColor: C.badWash, padding: 16 }}>
+          <Txt><Txt w={700}>متجرك موقوف.</Txt> تواصل مع الإدارة. أرباحك محفوظة.</Txt>
         </View>
-        <TextBtn title="خروج" c={C.mute} s={13} onPress={() => sb.auth.signOut()} style={{ paddingHorizontal: 8 }} />
-      </View>
-
-      <ScrollView key={route.tab + route.sub} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 120 + insets.bottom }}
-        refreshControl={<RefreshControl refreshing={pulling} tintColor={C.brand} colors={[C.brand]}
-          onRefresh={async () => { setPulling(true); setRk((k) => k + 1); await reload(); setPulling(false) }} />}>
-        {store.status === 'suspended' && (
-          <View style={{ marginBottom: 20, borderRadius: 16, borderStartWidth: 4, borderStartColor: C.bad, backgroundColor: C.badWash, padding: 16 }}>
-            <Txt><Txt w={700}>متجرك موقوف.</Txt> تواصل مع الإدارة. أرباحك محفوظة.</Txt>
-          </View>
-        )}
-        <Screen key={rk} {...ctx} />
-      </ScrollView>
-
-      {toast && <Toast toast={toast} bottom={84 + insets.bottom} onDone={() => setToast(null)} />}
-      <View accessibilityRole="tablist" style={{ position: 'absolute', start: 0, end: 0, bottom: 0, flexDirection: 'row', paddingHorizontal: 8, paddingTop: 6, paddingBottom: Math.max(10, insets.bottom),
-        backgroundColor: 'rgba(255,255,255,.96)', borderTopWidth: 1, borderTopColor: C.line }}>
-        {TABS.map(([id, label, icon]) => {
-          const on = route.tab === id
-          return (
-            <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={() => go(id)}
-              style={{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-              <Feather name={icon} size={22} color={on ? C.ink : C.mute} />
-              <Txt w={on ? 700 : 500} s={12} lh={18} c={on ? C.ink : C.mute}>{label}</Txt>
-            </Pressable>
-          )
-        })}
-      </View>
-    </View>
+      )}
+      <Screen key={rk} {...ctx} />
+    </Shell>
   )
 }
 
