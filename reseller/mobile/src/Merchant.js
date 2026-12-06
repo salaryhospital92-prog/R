@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { iqd, latin, phoneOf } from '../../src/lib/format'
 import { AccountForm, METHOD } from './Earnings'
 import { pickSquare } from './image'
+import { DeleteAccount } from './More'
 import { errText, rpc, sb } from './sb'
 import { C } from './theme'
 import { Badge, Btn, Card, Chip, Field, Input, Notice, Segmented, Sheet, Skeletons, StateScreen, TextBtn, Txt, st } from './ui'
@@ -77,7 +78,9 @@ export function MerchantPanel({ m, reload }) {
   const [toast, setToast] = useState(null)
   const timer = useRef(0)
   const flash = useCallback((text) => { setToast(text); clearTimeout(timer.current); timer.current = setTimeout(() => setToast(null), 5000) }, [])
-  const out = <Btn variant="ink" title="خروج" onPress={() => sb.auth.signOut()} />
+  const [del, setDel] = useState(false)
+  const delSheet = del && <Sheet title="حذف الحساب" onClose={() => setDel(false)}><DeleteAccount /></Sheet>
+  const out = <View style={{ gap: 8 }}><Btn variant="ink" title="خروج" onPress={() => sb.auth.signOut()} /><TextBtn title="حذف الحساب" c={C.mute} s={14} onPress={() => setDel(true)} style={{ alignSelf: 'center' }} />{delSheet}</View>
   if (m.status === 'pending') return <StateScreen title="طلبك قيد المراجعة" text={`أهلاً ${m.name}. نراجع طلب «${m.shop_name}» ونخبرك قريباً. ادخل لاحقاً بنفس الرقم وكلمة السر.`} action={out} />
   if (m.status === 'rejected') return <StateScreen title="لم يُقبل طلبك" text={m.reason || 'تواصل مع الإدارة للتفاصيل.'} action={out} />
   const Screen = { goods: Goods, sales: Sales, money: Money }[tab]
@@ -88,8 +91,10 @@ export function MerchantPanel({ m, reload }) {
           <Txt w={800} s={17} lh={24} numberOfLines={1}>{m.shop_name}</Txt>
           <Txt s={12} c={C.mute} lh={18}>لوحة التاجر على <Txt w={800} s={12} c={C.brand}>رزق</Txt> · {m.zone}</Txt>
         </View>
+        <TextBtn title="حذف الحساب" c={C.mute} s={13} onPress={() => setDel(true)} />
         <TextBtn title="خروج" c={C.mute} s={13} onPress={() => sb.auth.signOut()} style={{ paddingHorizontal: 8 }} />
       </View>
+      {delSheet}
       <Segmented style={{ marginHorizontal: 20 }} value={tab} onChange={setTab} items={[['goods', 'بضاعتي'], ['sales', 'المبيعات'], ['money', 'أرباحي']]} />
       <ScrollView key={tab} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingBottom: 60 + insets.bottom, gap: 16 }}
         refreshControl={<RefreshControl refreshing={pulling} tintColor={C.brand} colors={[C.brand]} onRefresh={async () => { setPulling(true); setRk((k) => k + 1); await reload(); setPulling(false) }} />}>
